@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventario digital</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#1b2430;--mut:#667386;--line:#d5dce4;--acc:#1f5fbf;--cy:#bdeff6;--rd:#ffbcbc;--ye:#ffe7a3;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151b;--card:#18202a;--ink:#e6ebf1;--mut:#93a0b0;--line:#2b3644;--acc:#6aa5ff;--cy:#12525c;--rd:#6e2323;--ye:#6b5413;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Segoe UI",system-ui,sans-serif;padding:16px}
+h1{font-size:20px;margin:0 0 12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.tab.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px}
+.bar label{color:var(--mut);display:flex;gap:6px;align-items:center}
+.bar input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+#nm{width:170px}#ex{width:80px}
+.sp{flex:1}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:420px}
+th,td{border:1px solid var(--line);padding:0;position:relative}
+th{background:var(--bg)}
+td input,th input{width:100%;min-width:90px;border:0;background:transparent;color:inherit;font:inherit;padding:8px 10px}
+th input{font-weight:600}
+td.c-cyan{background:var(--cy)}td.c-red{background:var(--rd)}td.c-yellow{background:var(--ye)}
+td.calc input{font-weight:600}
+.x{border:0;background:transparent;color:var(--mut);padding:4px 8px}
+.x:hover{color:#c0392b}
+td.act,th.act{width:34px;min-width:34px;text-align:center}
+tfoot td{background:var(--bg);font-weight:600;padding:8px 10px}
+.hint{color:var(--mut);font-size:13px;margin-top:10px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);vertical-align:-1px;margin:0 3px 0 8px}
+#pop{position:fixed;display:none;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;box-shadow:0 4px 16px rgba(0,0,0,.25);z-index:9}
+#pop button{padding:5px 10px}
+#lock,#dlg{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:20}
+#lock div,#dlg div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px;width:min(320px,90vw);display:flex;flex-direction:column;gap:10px}
+#lock input,#dlg input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+#dlg{display:none}
+#dlg .r{flex-direction:row;justify-content:flex-end}
+#bad{color:#c0392b;min-height:1.2em;font-size:13px}
+#sv{background:var(--acc);border-color:var(--acc);color:#fff}
+#st{color:var(--mut);font-size:13px}
+#pop{flex-wrap:wrap;max-width:min(380px,94vw)}
+#pop label{display:flex;gap:6px;align-items:center;color:var(--mut)}
+#pop label input{width:80px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+#pkb{display:none;gap:10px;align-items:center;background:var(--acc);color:#fff;border-radius:8px;padding:8px 12px;margin-bottom:10px}
+#pkb button{color:#1b2430}
+td.pk{outline:2px solid var(--acc);outline-offset:-2px}
+</style>
+</head>
+<body>
+<div id="lock"><div>
+  <strong>Inventario digital</strong>
+  <input id="pw" type="password" placeholder="Contraseña" autocomplete="off" aria-label="Contraseña">
+  <button id="go">Entrar</button>
+  <span id="bad"></span>
+</div></div>
+<div id="dlg"><div><span id="dm"></span><input id="di" type="text" aria-label="Respuesta"><div class="r" style="display:flex;gap:8px;justify-content:flex-end;padding:0;border:0"><button id="dno">Cancelar</button><button id="dok">Aceptar</button></div></div></div>
+<h1>Inventario digital</h1>
+<div class="tabs" id="tabs"></div>
+<div class="bar">
+  <label>Hoja <input id="nm" type="text"></label>
+  <label>Valor esperado <input id="ex" type="number" min="0" step="any" placeholder="sin valor"></label>
+  <button id="addRow">Agregar fila</button>
+  <button id="addCol">Agregar columna</button>
+  <span class="sp"></span>
+  <span id="st"></span>
+  <button id="sv">Guardar</button>
+  <button id="exp">Exportar copia</button>
+  <button id="imp">Importar copia</button>
+  <button id="del">Eliminar hoja</button>
+  <input id="file" type="file" accept=".json" hidden>
+</div>
+<div id="pkb"><span id="pkm"></span><button id="pkx">Cancelar</button></div>
+<div class="wrap"><table id="tbl"></table></div>
+<p class="hint">Doble clic en una celda para marcarla de color.
+<span class="sw" style="background:var(--cy)"></span>cian
+<span class="sw" style="background:var(--rd)"></span>rojo
+<span class="sw" style="background:var(--ye)"></span>amarillo.
+Con un valor esperado, los números menores se marcan en amarillo y el 0 en rojo.
+Una columna llamada Total se calcula sola: Cantidad × Precio. Para sumar, escribe suma en cualquier celda y haz clic en la primera y la última celda del rango. Con doble clic también puedes poner un valor mínimo solo a esa celda o eliminar su fila o columna.</p>
+<div id="pop"></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+var KEY="inventario_digital_v1",S,pc=null,pk=null;
+var $=function(i){return document.getElementById(i)};
+function cell(v){return{v:v==null?"":String(v),c:""}}
+function demo(){
+  return{cur:0,sheets:[
+    {name:"Inventario",exp:"",cols:["Artículo","Cantidad","Precio","Total"],
+     rows:[["Cuadernos",30,1.5],["Lápices",100,0.4],["Mochilas",12,18],["Cartucheras",25,3]].map(function(r){return r.concat([""]).map(cell)})},
+    {name:"Pagos",exp:"20",cols:["Alumno","Pensión"],
+     rows:[["Pepe",20],["Marco",15],["Angel",20],["Marcelo",0]].map(function(r){return r.map(cell)})}
+  ]}
+}
+function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+  if(!S||!S.sheets||!S.sheets.length)S=demo();
+  if(S.cur>=S.sheets.length)S.cur=0}
+function guardarLocal(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}}
+function save(){var ok=guardarLocal();subir();return ok}
+function sh(){return S.sheets[S.cur]}
+function num(v){return v!==""&&v!=null&&!isNaN(Number(v))}
+function colIdx(s,name){return s.cols.findIndex(function(c){return c.trim().toLowerCase()===name})}
+function fmt(n){return String(Math.round(n*100)/100)}
+function total(s,row){
+  var q=colIdx(s,"cantidad"),p=colIdx(s,"precio"),t=colIdx(s,"total");
+  if(q>=0){var a=num(row[q].v)?+row[q].v:0,b=p>=0?(num(row[p].v)?+row[p].v:0):1;return a*b}
+  var sum=0;row.forEach(function(c,i){if(i!==t&&i>0&&num(c.v))sum+=+c.v});return sum}
+function ev(s,r,c,d){
+  var x=s.rows[r]&&s.rows[r][c];if(!x)return 0;
+  if(x.f){if(d>6)return 0;var f=x.f,t=0,i,j;
+    for(i=Math.min(f[0],f[2]);i<=Math.max(f[0],f[2]);i++)for(j=Math.min(f[1],f[3]);j<=Math.max(f[1],f[3]);j++){
+      if(i===r&&j===c)continue;var y=s.rows[i]&&s.rows[i][j];if(!y)continue;
+      if(y.f)t+=ev(s,i,j,d+1);else if(num(y.v))t+=+y.v}
+    return t}
+  return num(x.v)?+x.v:0}
+function ajusta(s,eje,k){
+  s.rows.forEach(function(row){row.forEach(function(x){
+    if(!x.f)return;var f=x.f,a=eje,b=eje+2,lo=Math.min(f[a],f[b]),hi=Math.max(f[a],f[b]);
+    if(lo===k&&hi===k){x.f=null;x.v="";return}
+    [a,b].forEach(function(q){if(f[q]>k||(f[q]===k&&f[q]===hi))f[q]--})})})}
+function delFila(r){var s=sh();s.rows.splice(r,1);ajusta(s,0,r);render()}
+function delCol(c){var s=sh();if(s.cols.length<2){avisar("Debe quedar al menos una columna.");return}
+  s.cols.splice(c,1);s.rows.forEach(function(w){w.splice(c,1)});ajusta(s,1,c);render()}
+function pkMsg(){var b=$("pkb");if(!pk){b.style.display="none";return}b.style.display="flex";
+  $("pkm").textContent=pk.a?"Ahora haz clic en la última celda del rango":"Haz clic en la primera celda que quieres sumar"}
+function iniciaPick(r,c){pk={r:r,c:c,a:null};if(document.activeElement)document.activeElement.blur();pkMsg();paint()}
+$("pkx").onclick=function(){pk=null;pkMsg();paint()};
+$("tbl").addEventListener("mousedown",function(e){
+  if(!pk)return;var td=e.target.closest("td[data-r]");if(!td)return;e.preventDefault();e.stopPropagation();
+  var r=+td.dataset.r,c=+td.dataset.c;if(r===pk.r&&c===pk.c)return;
+  if(!pk.a){pk.a=[r,c];pkMsg();return}
+  var x=sh().rows[pk.r][pk.c];x.f=[pk.a[0],pk.a[1],r,c];x.v="";pk=null;pkMsg();render()},true);
+function paint(){
+  var s=sh(),t=colIdx(s,"total"),sum=0,trs=$("tbl").querySelectorAll("tbody tr");
+  s.rows.forEach(function(row){if(t>=0)row[t].v=fmt(total(s,row))});
+  s.rows.forEach(function(row,r){
+    row.forEach(function(c,i){
+      var td=trs[r].children[i],inp=td.querySelector("input"),cl="",m=(c.m!==undefined&&c.m!=="")?+c.m:null;
+      if(c.f){c.v=fmt(ev(s,r,i,0));inp.value=c.v;inp.readOnly=true}
+      else if(i===t){inp.value=c.v;sum+=+c.v||0}
+      if(c.c)cl="c-"+c.c;
+      else if(m!==null&&num(c.v))cl=+c.v<=0?"c-red":(+c.v<m?"c-yellow":"");
+      else if(!c.f&&s.exp!==""&&i>0&&i!==t&&num(c.v)){var n=+c.v,e=+s.exp;cl=n<=0?"c-red":(n<e?"c-yellow":"")}
+      td.className=((i===t||c.f)?"calc ":"")+cl+((pk&&pk.r===r&&pk.c===i)?" pk":"")})});
+  var f=$("tbl").querySelector("tfoot td[data-sum]");if(f)f.textContent="Suma: "+fmt(sum);
+  save()}
+function render(){
+  var s=sh(),t=colIdx(s,"total"),h="<thead><tr>";
+  s.cols.forEach(function(c,i){h+='<th><input data-h="'+i+'" value="'+esc(c)+'" aria-label="Nombre de columna"></th>'});
+  h+='<th class="act"></th></tr></thead><tbody>';
+  s.rows.forEach(function(row,r){h+="<tr>";
+    s.cols.forEach(function(_,i){h+='<td data-r="'+r+'" data-c="'+i+'"><input data-r="'+r+'" data-c="'+i+'" value="'+esc(row[i].v)+'"'+((i===t||row[i].f)?" readonly tabindex=-1":"")+'></td>'});
+    h+='<td class="act"><button class="x" data-dr="'+r+'" title="Eliminar fila" aria-label="Eliminar fila">✕</button></td></tr>'});
+  h+="</tbody>";
+  if(t>=0)h+='<tfoot><tr><td colspan="'+(s.cols.length+1)+'" data-sum></td></tr></tfoot>';
+  $("tbl").innerHTML=h;
+  $("tabs").innerHTML=S.sheets.map(function(x,i){return'<button class="tab'+(i===S.cur?" on":"")+'" data-t="'+i+'">'+esc(x.name)+"</button>"}).join("")+'<button id="addSheet">+ Hoja</button>';
+  $("nm").value=s.name;$("ex").value=s.exp;
+  paint()}
+function esc(v){return String(v).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;")}
+$("tabs").onclick=function(e){
+  var b=e.target.closest("button");if(!b)return;
+  if(b.id==="addSheet"){pedir("Nombre de la hoja nueva:",function(n){S.sheets.push({name:n,exp:"",cols:["Nombre","Cantidad"],rows:[[cell(""),cell("")]]});S.cur=S.sheets.length-1;render()});return}
+  S.cur=+b.dataset.t;render()};
+$("nm").oninput=function(){sh().name=this.value||"Hoja";save();var b=$("tabs").querySelector(".on");if(b)b.textContent=sh().name};
+$("ex").oninput=function(){sh().exp=this.value;paint()};
+$("addRow").onclick=function(){var s=sh();s.rows.push(s.cols.map(function(){return cell("")}));render()};
+$("addCol").onclick=function(){pedir("Nombre de la columna:",function(n){var s=sh();s.cols.push(n);s.rows.forEach(function(r){r.push(cell(""))});render()})};
+$("del").onclick=function(){if(S.sheets.length<2){avisar("Debe quedar al menos una hoja.");return}
+  confirmar("¿Eliminar la hoja “"+sh().name+"”?",function(){S.sheets.splice(S.cur,1);S.cur=0;render()})};
+$("tbl").oninput=function(e){var i=e.target;
+  if(i.dataset.h!==undefined){var s=sh();s.cols[+i.dataset.h]=i.value;save();return}
+  if(i.dataset.r!==undefined){sh().rows[+i.dataset.r][+i.dataset.c].v=i.value;
+    if(/^=?\s*suma$/i.test(i.value.trim())){iniciaPick(+i.dataset.r,+i.dataset.c);return}
+    paint()}};
+$("tbl").onchange=function(e){if(e.target.dataset.h!==undefined)render()};
+$("tbl").onclick=function(e){var b=e.target.closest("button[data-dr]");
+  if(b)confirmar("¿Eliminar esta fila?",function(){delFila(+b.dataset.dr)})};
+$("tbl").ondblclick=function(e){
+  if(pk)return;var td=e.target.closest("td[data-r]"),th=e.target.closest("th"),el=td||th,h;
+  if(!el||(th&&th.classList.contains("act")))return;
+  if(td){pc=[+td.dataset.r,+td.dataset.c];var x=sh().rows[pc[0]][pc[1]];
+    h='<button data-k="cyan">Cian</button><button data-k="red">Rojo</button><button data-k="yellow">Amarillo</button><button data-k="">Automático</button>'
+     +'<label>Valor min. <input id="mn" type="number" step="any" placeholder="hoja" value="'+esc(x.m||"")+'"></label><button data-a="min">Guardar min.</button>'
+     +(x.f?'<button data-a="qs">Quitar suma</button>':'')+'<button data-a="df">Eliminar fila</button><button data-a="dc">Eliminar columna</button>'}
+  else{var ci=th.querySelector("input");if(!ci)return;pc=[0,+ci.dataset.h,"h"];h='<button data-a="dc">Eliminar columna</button>'}
+  var p=$("pop");p.innerHTML=h;p.style.display="flex";var r=el.getBoundingClientRect();
+  p.style.left=Math.max(8,Math.min(r.left,innerWidth-390))+"px";
+  p.style.top=Math.min(r.bottom+4,innerHeight-120)+"px"};
+$("pop").onclick=function(e){
+  var b=e.target.closest("button");if(!b||!pc)return;var s=sh(),r=pc[0],c=pc[1],a=b.dataset.a;
+  $("pop").style.display="none";
+  if(a==="dc"){confirmar("¿Eliminar la columna “"+s.cols[c]+"”?",function(){delCol(c)});return}
+  if(pc[2]==="h")return;
+  var x=s.rows[r][c];
+  if(a==="df"){confirmar("¿Eliminar la fila "+(r+1)+"?",function(){delFila(r)});return}
+  if(a==="min"){x.m=$("mn").value;paint();return}
+  if(a==="qs"){x.f=null;x.v="";render();return}
+  x.c=b.dataset.k;paint()};
+document.addEventListener("mousedown",function(e){if(!e.target.closest("#pop")&&!e.target.closest("td"))$("pop").style.display="none"});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){$("pop").style.display="none";if(pk){pk=null;pkMsg();paint()}}});
+$("exp").onclick=function(){var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));
+  a.download="inventario-copia.json";a.click()};
+$("imp").onclick=function(){$("file").click()};
+$("file").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();
+  r.onload=function(){try{var d=JSON.parse(r.result);if(!d.sheets||!d.sheets.length)throw 0;
+    confirmar("Esto reemplaza lo que tienes ahora. ¿Continuar?",function(){S=d;S.cur=0;render()})}catch(e){avisar("El archivo no es una copia válida.")}};
+  r.readAsText(f);this.value=""};
+function dialogo(msg,inp,cb){var d=$("dlg"),i=$("di");$("dm").textContent=msg;i.style.display=inp?"":"none";i.value="";
+  $("dok").style.display=cb?"":"none";$("dno").textContent=cb?"Cancelar":"Cerrar";d.style.display="flex";if(inp)i.focus();
+  d.onok=function(){var v=i.value.trim();if(inp&&!v)return;d.style.display="none";if(cb)cb(v)}}
+function pedir(m,cb){dialogo(m,true,cb)}
+function confirmar(m,cb){dialogo(m,false,cb)}
+function avisar(m){dialogo(m,false,null)}
+$("dok").onclick=function(){$("dlg").onok()};
+$("dno").onclick=function(){$("dlg").style.display="none"};
+$("di").onkeydown=function(e){if(e.key==="Enter")$("dlg").onok()};
+function sha(s){
+  s=unescape(encodeURIComponent(s));
+  function rr(v,a){return(v>>>a)|(v<<(32-a))}
+  var mp=Math.pow,mx=mp(2,32),res="",words=[],abl=s.length*8,hash=[],k=[],pc=0,isC={},i,j,c;
+  for(c=2;pc<64;c++){if(!isC[c]){for(i=0;i<313;i+=c)isC[i]=c;hash[pc]=(mp(c,.5)*mx)|0;k[pc++]=(mp(c,1/3)*mx)|0}}
+  s+="\x80";while(s.length%64-56)s+="\x00";
+  for(i=0;i<s.length;i++){j=s.charCodeAt(i);words[i>>2]|=j<<((3-i)%4)*8}
+  words[words.length]=((abl/mx)|0);words[words.length]=abl;
+  for(j=0;j<words.length;){
+    var w=words.slice(j,j+=16),old=hash;hash=hash.slice(0,8);
+    for(i=0;i<64;i++){
+      var w15=w[i-15],w2=w[i-2],a=hash[0],e=hash[4];
+      var t1=hash[7]+(rr(e,6)^rr(e,11)^rr(e,25))+((e&hash[5])^((~e)&hash[6]))+k[i]+(w[i]=(i<16)?w[i]:(w[i-16]+(rr(w15,7)^rr(w15,18)^(w15>>>3))+w[i-7]+(rr(w2,17)^rr(w2,19)^(w2>>>10)))|0);
+      var t2=(rr(a,2)^rr(a,13)^rr(a,22))+((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
+      hash=[(t1+t2)|0].concat(hash);hash[4]=(hash[4]+t1)|0;
+    }
+    for(i=0;i<8;i++)hash[i]=(hash[i]+old[i])|0;
+  }
+  for(i=0;i<8;i++)for(j=3;j+1;j--){var b=(hash[i]>>(j*8))&255;res+=((b<16)?"0":"")+b.toString(16)}
+  return res}
+var CHK="e3362adcb736d229653cd5b20075d10692ab43f1adf3fe6d45d4cd8d74f88631",SAL="inventario-316f2";
+var DOC=null,db=null,listo=false,quieto=false,pend=null,lastT=0,lastPayload="",timer=null;
+function hora(){var d=new Date(),p=function(n){return(n<10?"0":"")+n};return p(d.getHours())+":"+p(d.getMinutes())}
+function estado(t){$("st").textContent=t}
+function payload(){return JSON.stringify({sheets:S.sheets})}
+function nubeInit(){
+  try{if(!window.firebase)throw 0;
+    firebase.initializeApp({apiKey:"AIzaSyABwm8NuxsA4TyqiuAdFQMrIBWxdmRH688",authDomain:"inventario-316f2.firebaseapp.com",projectId:"inventario-316f2",storageBucket:"inventario-316f2.firebasestorage.app",messagingSenderId:"1044677788186",appId:"1:1044677788186:web:b7258d1fd4cd2ad85c87a3"});
+    db=firebase.firestore()}catch(e){db=null;estado("Sin nube: se guarda solo en este equipo");return}
+  var ref=db.collection("inventarios").doc(DOC);
+  estado("Conectando...");
+  ref.get().then(function(sn){
+    listo=true;
+    if(sn.exists)aplicar(sn.data());else subir(true);
+    ref.onSnapshot(function(x){if(x.exists&&!x.metadata.hasPendingWrites)aplicar(x.data())},function(){estado("Sin conexión")})
+  }).catch(function(){estado("Sin conexión con la nube")})}
+function aplicar(d){
+  if(!d||!d.d||d.t<=lastT)return;
+  var a=document.activeElement;
+  if(a&&a.closest&&a.closest("#tbl")){pend=d;return}
+  try{var r=JSON.parse(d.d);if(!r.sheets||!r.sheets.length)return;
+    var c=S.cur;S.sheets=r.sheets;S.cur=Math.min(c,S.sheets.length-1);lastT=d.t;
+    quieto=true;render();quieto=false;lastPayload=payload();guardarLocal();estado("Sincronizado "+hora())}catch(e){quieto=false}}
+function subir(forzar){
+  if(!db||!DOC||!listo||quieto)return Promise.resolve(false);
+  if(!forzar&&payload()===lastPayload)return Promise.resolve(true);
+  clearTimeout(timer);
+  var hacer=function(){var q=payload(),t=Date.now();if(t<=lastT)t=lastT+1;lastT=t;lastPayload=q;
+    return db.collection("inventarios").doc(DOC).set({d:q,t:t}).then(function(){estado("Sincronizado "+hora());return true}).catch(function(){estado("No se pudo enviar. Revisa tu internet.");return false})};
+  if(forzar)return hacer();
+  timer=setTimeout(hacer,700);return Promise.resolve(true)}
+$("tbl").addEventListener("focusout",function(){if(pend){var d=pend;pend=null;setTimeout(function(){aplicar(d)},60)}});
+function abrir(id){DOC=id;try{sessionStorage.setItem("inv_doc",id)}catch(e){}$("lock").style.display="none";nubeInit()}
+function entrar(){var v=$("pw").value;
+  if(sha("chk|"+v)===CHK){$("pw").value="";$("bad").textContent="";abrir(sha("doc|"+v+"|"+SAL))}
+  else{$("bad").textContent="Contraseña incorrecta";$("pw").select()}}
+$("go").onclick=entrar;
+$("pw").onkeydown=function(e){if(e.key==="Enter")entrar()};
+$("sv").onclick=function(){var ok=guardarLocal();
+  if(db&&DOC&&listo){estado("Guardando...");subir(true)}
+  else estado(ok?"Guardado en este equipo "+hora():"No se pudo guardar aquí")};
+load();render();
+var g0=null;try{g0=sessionStorage.getItem("inv_doc")}catch(e){}
+if(g0)abrir(g0);else $("pw").focus();
+</script>
+</body>
+</html>
